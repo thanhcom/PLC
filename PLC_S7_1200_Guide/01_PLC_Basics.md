@@ -124,11 +124,6 @@ Hãy tưởng tượng một băng chuyền:
 4. **Cập nhật:** Xuất lệnh OFF ra Relay điều khiển động cơ băng tải.
 *Toàn bộ quá trình này diễn ra trong khoảng $10ms$, mắt người không thể nhận thấy độ trễ.*
 
-
-1. Read Inputs
-2. Execute Program
-3. Update Outputs
-
 ## PLC vs MCU
 | PLC | MCU |
 |----|----|
