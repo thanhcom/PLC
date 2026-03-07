@@ -60,7 +60,71 @@ Theo tiêu chuẩn quốc tế **IEC 61131-3**, có 5 loại ngôn ngữ lập t
 * **Mỹ:** Rockwell Automation (Allen-Bradley).
 * **Pháp:** Schneider Electric.
 
-## Scan Cycle
+# Tài liệu Chuyên sâu: Chu kỳ quét (Scan Cycle) của PLC
+
+## 1. Khái niệm cơ bản
+**Scan Cycle** (Chu kỳ quét) là một quy trình lặp đi lặp lại liên tục mà bộ vi xử lý (CPU) của PLC thực hiện để quản lý hệ thống. PLC không xử lý tất cả các lệnh cùng một lúc mà thực hiện tuần tự theo một vòng lặp khép kín với tốc độ cực nhanh (thường từ $1ms$ đến $100ms$).
+
+
+
+---
+
+## 2. Các giai đoạn của một chu kỳ quét
+Một vòng quét tiêu chuẩn bao gồm 4 giai đoạn chính diễn ra theo trình tự:
+
+### Bước 1: Đọc đầu vào (Input Scan)
+PLC kiểm tra trạng thái vật lý của các thiết bị đầu vào (cảm biến, nút nhấn, công tắc).
+- Các trạng thái này được sao chép vào một vùng nhớ đệm gọi là **Input Image Table**.
+- **Lưu ý:** Trong suốt chu kỳ, CPU chỉ sử dụng dữ liệu từ bảng nhớ đệm này, ngay cả khi tín hiệu bên ngoài thay đổi giữa chừng.
+
+### Bước 2: Thực thi chương trình (Program Execution)
+CPU đọc và xử lý các dòng lệnh lập trình (thường là Ladder Logic) từ trên xuống dưới, từ trái sang phải.
+- CPU lấy dữ liệu từ *Input Image Table* để tính toán.
+- Kết quả tính toán logic được ghi tạm vào **Output Image Table**.
+
+### Bước 3: Truyền thông và Tự chẩn đoán (Overhead/Diagnostics)
+Đây là giai đoạn "quản trị" hệ thống:
+- Kiểm tra lỗi phần cứng, bộ nhớ và pin.
+- Xử lý các yêu cầu truyền thông (ví dụ: cập nhật dữ liệu lên màn hình HMI hoặc trao đổi với PLC khác).
+
+### Bước 4: Cập nhật đầu ra (Output Scan)
+Đây là bước cuối cùng của vòng quét.
+- Dữ liệu từ *Output Image Table* được chuyển đến các Module đầu ra vật lý để kích hoạt thiết bị (Động cơ, van, đèn báo).
+
+---
+
+## 3. Thời gian vòng quét (Scan Time)
+Thời gian vòng quét ($T_{scan}$) là tổng thời gian để hoàn thành cả 4 bước trên.
+
+### Công thức tổng quát:
+$$T_{scan} = T_{input} + T_{program} + T_{diag} + T_{output}$$
+
+### Các yếu tố ảnh hưởng:
+* **Tốc độ CPU:** Vi xử lý càng mạnh, thời gian xử lý lệnh càng ngắn.
+* **Độ dài chương trình:** Càng nhiều dòng lệnh (Network), $T_{scan}$ càng lớn.
+* **Kiểu dữ liệu:** Các phép toán số thực (Floating point) tốn nhiều thời gian xử lý hơn số nguyên.
+
+---
+
+## 4. Tại sao Scan Time lại quan trọng?
+
+| Vấn đề | Hệ quả | Giải pháp |
+| :--- | :--- | :--- |
+| **Tốc độ phản ứng** | Nếu $T_{scan}$ quá chậm, PLC có thể bỏ lỡ tín hiệu từ cảm biến tốc độ cao. | Sử dụng Module ngắt (Interrupt) hoặc CPU tốc độ cao hơn. |
+| **Tính an toàn** | Nếu chương trình bị treo (vòng lặp vô tận), $T_{scan}$ sẽ kéo dài mãi mãi. | Sử dụng **Watchdog Timer** để tự động dừng PLC khi quá thời gian quy định. |
+| **Độ chính xác** | Trong các hệ thống điều khiển vị trí, vòng quét chậm gây ra sai số lớn. | Tối ưu hóa thuật toán hoặc chia nhỏ chương trình. |
+
+---
+
+## 5. Ví dụ minh họa
+Hãy tưởng tượng một băng chuyền:
+1. **Quét đầu vào:** PLC thấy cảm biến vật cản báo ON.
+2. **Thực thi:** Logic lập trình nói "Nếu có vật cản thì dừng băng tải".
+3. **Chẩn đoán:** Hệ thống ổn định.
+4. **Cập nhật:** Xuất lệnh OFF ra Relay điều khiển động cơ băng tải.
+*Toàn bộ quá trình này diễn ra trong khoảng $10ms$, mắt người không thể nhận thấy độ trễ.*
+
+
 1. Read Inputs
 2. Execute Program
 3. Update Outputs
